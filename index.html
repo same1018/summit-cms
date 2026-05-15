@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>써밋 수행평가 CMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sb:220px;
+  --ink:#1A1A1A;--ink2:#4A4A4A;--ink3:#888;--ink4:#BBB;
+  --bg:#F5F4F1;--surf:#FFF;--surf2:#FAFAF8;
+  --line:#E8E6E0;--line2:#D0CEC8;
+  --pr:#1A3A5C;--pr-lt:#EAF0F7;--pr-mid:#B8CCE0;
+  --ac:#C8392B;--ac-lt:#FDECEA;
+  --gr:#1A6B42;--gr-lt:#E5F4EC;
+  --am:#8C5200;--am-lt:#FFF3E0;
+  --r:8px;--rsm:5px;
+  --sh:0 1px 4px rgba(26,26,26,.07),0 2px 12px rgba(26,26,26,.05);
+  --ease:.15s cubic-bezier(.4,0,.2,1);
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;display:flex}
+
+/* ── SIDEBAR ── */
+.sb{width:var(--sb);background:var(--pr);display:flex;flex-direction:column;height:100vh;flex-shrink:0}
+.sb-logo{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo-ko{font-family:'Noto Serif KR',serif;font-size:17px;font-weight:700;color:#fff;letter-spacing:-.2px;line-height:1.2}
+.logo-en{font-size:10px;color:rgba(255,255,255,.35);letter-spacing:1.2px;text-transform:uppercase;margin-top:3px}
+.sb-scope{margin:12px 16px;padding:10px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:var(--rsm);display:flex;align-items:center;gap:8px}
+.sb-dot{width:6px;height:6px;border-radius:50%;background:#52C97A;flex-shrink:0}
+.sb-cn{font-size:12px;font-weight:600;color:rgba(255,255,255,.75)}
+.sb-cm{font-size:10.5px;color:rgba(255,255,255,.3);margin-top:1px}
+.sb-nav{padding:16px 10px;flex:1}
+.sb-nl{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.22);letter-spacing:1.1px;text-transform:uppercase;padding:0 10px;margin-bottom:4px}
+.nl{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--rsm);cursor:pointer;transition:all var(--ease);color:rgba(255,255,255,.42);font-size:13px;font-weight:500;margin-bottom:1px;user-select:none}
+.nl:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.75)}
+.nl.active{background:rgba(255,255,255,.14);color:#fff}
+.nl svg{width:15px;height:15px;flex-shrink:0;opacity:.6}.nl.active svg{opacity:1}
+.nl-badge{margin-left:auto;background:rgba(255,255,255,.15);color:rgba(255,255,255,.6);font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px}
+.nl.active .nl-badge{background:rgba(255,255,255,.25);color:#fff}
+.sb-div{height:1px;background:rgba(255,255,255,.07);margin:6px 10px}
+.sb-user{padding:12px 10px 16px;border-top:1px solid rgba(255,255,255,.08)}
+.u-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rsm);cursor:pointer;transition:background var(--ease)}
+.u-row:hover{background:rgba(255,255,255,.06)}
+.u-av{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.u-name{font-size:12px;font-weight:600;color:rgba(255,255,255,.7)}
+.u-role{font-size:10px;color:rgba(255,255,255,.28)}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0}
+.topbar{height:52px;background:var(--surf);border-bottom:1px solid var(--line);padding:0 28px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.tbar-brand{font-family:'Noto Serif KR',serif;font-size:14px;font-weight:600;color:var(--pr);letter-spacing:-.2px}
+.tbar-sep{color:var(--line2);margin:0 8px;font-size:16px}
+.tbar-crumb{font-size:12.5px;color:var(--ink3)}
+.save-chip{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gr);background:var(--gr-lt);border:1px solid rgba(26,107,66,.15);border-radius:20px;padding:3px 10px;font-weight:500}
+.save-dot{width:5px;height:5px;border-radius:50%;background:var(--gr)}
+
+/* ── CONTENT ── */
+.ct{flex:1;overflow-y:auto;padding:26px 44px 100px}
+.ct::-webkit-scrollbar{width:4px}
+.ct::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+.screen{display:none}
+.screen.active{display:block;animation:fu .2s ease both}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── STEP BAR ── */
+.step-bar{display:flex;align-items:center;margin-bottom:20px}
+.sn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:500;color:var(--ink4);white-space:nowrap}
+.sn.active{background:var(--pr-lt);color:var(--pr);font-weight:700}
+.sn.done{color:var(--gr)}
+.sn-num{width:19px;height:19px;border-radius:50%;background:var(--line2);color:var(--ink3);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sn.active .sn-num{background:var(--pr);color:#fff}
+.sn.done .sn-num{background:var(--gr-lt);color:var(--gr)}
+.sn.done .sn-num::before{content:'✓';font-size:10px}
+.sa{color:var(--line2);font-size:11px;padding:0 2px}
+
+/* ── PAGE HEAD ── */
+.pg-label{font-size:10.5px;font-weight:700;color:var(--pr);letter-spacing:.9px;text-transform:uppercase;margin-bottom:5px}
+.pg-h1{font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.3px;line-height:1.25;margin-bottom:6px}
+.pg-sub{font-size:13px;color:var(--ink3);line-height:1.65;margin-bottom:20px}
+
+/* ── FORM CARD ── */
+.fc{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px}
+.fc:focus-within{border-color:var(--pr-mid)}
+.fc-head{display:flex;align-items:center;gap:11px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--surf2)}
+.fc-ico{width:30px;height:30px;border-radius:var(--rsm);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.ic-p{background:var(--pr-lt)}.ic-g{background:var(--gr-lt)}.ic-a{background:var(--am-lt)}.ic-s{background:#F4F0FF}
+.fc-title{font-size:13px;font-weight:700;color:var(--ink)}
+.fc-desc{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.fc-body{padding:18px 20px}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.gf{grid-column:1/-1}
+
+/* ── FIELDS ── */
+.field{display:flex;flex-direction:column;gap:4px}
+.lbl{font-size:11.5px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:4px}
+.req{color:var(--ac);font-size:13px;line-height:1}
+.opt{font-size:10.5px;font-weight:400;color:var(--ink4);margin-left:2px}
+.hint{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.char-ctr{font-size:10.5px;color:var(--ink4);text-align:right;margin-top:2px}
+.char-ctr.warn{color:var(--am)}.char-ctr.over{color:var(--ac)}
+
+/* ── INPUTS ── */
+.sel,.inp,.tarea{width:100%;padding:8px 11px;border:1.5px solid var(--line);border-radius:var(--rsm);background:var(--surf);font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--ink);outline:none;transition:border-color var(--ease),box-shadow var(--ease)}
+.sel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%23BBB' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;-webkit-appearance:none;padding-right:28px;cursor:pointer}
+.sel:focus,.inp:focus,.tarea:focus{border-color:var(--pr);box-shadow:0 0 0 3px var(--pr-lt)}
+.inp::placeholder,.tarea::placeholder{color:var(--ink4)}
+.tarea{resize:vertical;min-height:88px;line-height:1.7}
+.tarea.xl{min-height:110px}
+
+/* ── MULTI-SELECT GRADE ── */
+.grade-ms-wrap{position:relative}
+.grade-ms-trigger{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1.5px solid var(--line);border-radius:var(--rsm);cursor:pointer;background:var(--surf);transition:border-color var(--ease);user-select:none;min-height:38px;gap:6px}
+.grade-ms-trigger:hover,.grade-ms-trigger.open{border-color:var(--pr)}
+.grade-ms-trigger.open{border-radius:var(--rsm) var(--rsm) 0 0;box-shadow:0 0 0 3px var(--pr-lt)}
+.gms-selected{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.gms-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;background:var(--pr-lt);border:1px solid var(--pr-mid);color:var(--pr);border-radius:4px;font-size:11.5px;font-weight:600}
+.gms-chip-x{cursor:pointer;opacity:.55;font-size:13px;line-height:1;margin-left:1px}
+.gms-chip-x:hover{opacity:1}
+.gms-placeholder{font-size:13px;color:var(--ink4)}
+.gms-caret{color:var(--ink3);font-size:10px;flex-shrink:0;transition:transform var(--ease)}
+.grade-ms-trigger.open .gms-caret{transform:rotate(180deg)}
+.grade-ms-dd{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1.5px solid var(--pr);border-top:none;border-radius:0 0 var(--rsm) var(--rsm);box-shadow:0 8px 20px rgba(26,26,26,.1);z-index:50}
+.grade-ms-dd.open{display:block}
+.gms-hint{font-size:11px;color:var(--ink3);padding:8px 12px 4px;border-bottom:1px solid var(--line)}
+.gms-opts{display:grid;grid-template-columns:repeat(3,1fr);padding:8px 10px;gap:4px}
+.gms-opt{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:var(--rsm);cursor:pointer;font-size:13px;color:var(--ink2);transition:background var(--ease);user-select:none}
+.gms-opt:hover{background:var(--pr-lt)}
+.gms-opt input{display:none}
+.gms-box{width:15px;height:15px;border:1.5px solid var(--line2);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--ease);background:var(--surf)}
+.gms-opt input:checked ~ .gms-box{background:var(--pr);border-color:var(--pr)}
+.gms-opt input:checked ~ .gms-box::before{content:'✓';font-size:9px;color:#fff;font-weight:800}
+.gms-opt-label{font-size:13px}
+
+/* ── GENRE / FB DROPDOWN ── */
+.dd-wrap{position:relative}
+.dd-trigger{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1.5px solid var(--line);border-radius:var(--rsm);cursor:pointer;background:var(--surf);transition:border-color var(--ease),box-shadow var(--ease);user-select:none}
+.dd-trigger:hover,.dd-trigger.open{border-color:var(--pr)}
+.dd-trigger.open{border-radius:var(--rsm) var(--rsm) 0 0;box-shadow:0 0 0 3px var(--pr-lt)}
+.dd-txt{font-size:13px;color:var(--ink)}.dd-txt.empty{color:var(--ink4)}
+.dd-caret{font-size:10px;color:var(--ink3);transition:transform var(--ease)}
+.dd-trigger.open .dd-caret{transform:rotate(180deg)}
+.dd-menu{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surf);border:1.5px solid var(--pr);border-top:none;border-radius:0 0 var(--rsm) var(--rsm);box-shadow:0 8px 24px rgba(26,26,26,.1);z-index:50;max-height:340px;overflow-y:auto}
+.dd-menu.open{display:block}
+.dd-menu::-webkit-scrollbar{width:3px}
+.dd-menu::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px}
+.dd-opt{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background var(--ease)}
+.dd-opt:last-child{border-bottom:none}
+.dd-opt:hover,.dd-opt.sel{background:var(--pr-lt)}
+.dd-radio{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);flex-shrink:0;margin-top:2px;position:relative;transition:all var(--ease)}
+.dd-opt.sel .dd-radio{border-color:var(--pr);background:var(--pr)}
+.dd-opt.sel .dd-radio::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4px;height:4px;background:#fff;border-radius:50%}
+.dd-opt-name{font-size:13px;font-weight:600;color:var(--ink2);width:74px;flex-shrink:0}
+.dd-opt.sel .dd-opt-name{color:var(--pr)}
+.dd-opt-desc{font-size:11.5px;color:var(--ink3);line-height:1.5;flex:1}
+
+/* ── PUBLISHER ROWS ── */
+.pub-rows{display:flex;flex-direction:column;gap:8px}
+.pub-row{display:grid;grid-template-columns:180px 1fr 1fr 34px;gap:8px;align-items:center}
+.pub-del{width:30px;height:30px;border-radius:var(--rsm);background:var(--ac-lt);border:1px solid rgba(200,57,43,.18);color:var(--ac);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all var(--ease);flex-shrink:0;font-family:sans-serif;line-height:1;padding-bottom:1px}
+.pub-del:hover{background:var(--ac);color:#fff}
+.btn-add{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border:1.5px dashed var(--line2);border-radius:var(--rsm);font-size:12.5px;font-weight:500;color:var(--ink3);cursor:pointer;transition:all var(--ease);background:transparent;font-family:'Noto Sans KR',sans-serif}
+.btn-add:hover{border-color:var(--pr);color:var(--pr);background:var(--pr-lt)}
+
+/* ── KEYWORD BOXES ── */
+.kw-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kw-box{display:flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:var(--rsm);padding:7px 10px;background:var(--surf);transition:border-color var(--ease)}
+.kw-box:focus-within{border-color:var(--pr);box-shadow:0 0 0 2px var(--pr-lt)}
+.kw-num{font-size:10.5px;font-weight:700;color:var(--ink4);flex-shrink:0;width:14px}
+.kw-inp{border:none;outline:none;font-family:'Noto Sans KR',sans-serif;font-size:12.5px;color:var(--ink);background:transparent;width:100%;min-width:0}
+.kw-inp::placeholder{color:var(--ink4)}
+
+/* ── RANGE INPUT ── */
+.range-row{display:flex;align-items:center;gap:8px}
+.range-unit{font-size:13px;color:var(--ink3);flex-shrink:0}
+.range-sep{font-size:13px;color:var(--ink3);flex-shrink:0;padding:0 2px}
+.range-inp{width:90px;padding:8px 11px;border:1.5px solid var(--line);border-radius:var(--rsm);font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--ink);outline:none;background:var(--surf);transition:border-color var(--ease),box-shadow var(--ease);text-align:center}
+.range-inp:focus{border-color:var(--pr);box-shadow:0 0 0 3px var(--pr-lt)}
+.range-inp::placeholder{color:var(--ink4)}
+
+/* ── DATE INPUT ── */
+input[type="date"].inp{color:var(--ink);cursor:pointer}
+input[type="date"].inp::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
+
+/* ── RUBRIC ── */
+.ai-banner{display:flex;align-items:flex-start;gap:11px;background:var(--pr-lt);border:1px solid var(--pr-mid);border-radius:var(--rsm);padding:13px 16px;margin-bottom:16px;font-size:13px;color:var(--pr);line-height:1.65}
+.score-total-bar{display:flex;align-items:center;justify-content:space-between;background:var(--surf2);border:1px solid var(--line);border-radius:var(--rsm);padding:10px 16px;margin-bottom:12px}
+.stb-l{font-size:13px;font-weight:600;color:var(--ink2)}
+.stb-r{display:flex;align-items:center;gap:8px}
+.stb-total{font-size:18px;font-weight:800;color:var(--pr);font-family:'Noto Serif KR',serif}
+.stb-warn{font-size:11.5px;color:var(--ac);font-weight:600;display:none}
+.edit-notice{display:none;align-items:center;gap:8px;background:var(--am-lt);border:1px solid rgba(140,82,0,.18);border-radius:var(--rsm);padding:10px 15px;font-size:12.5px;color:var(--am);margin-bottom:12px}
+.edit-notice.show{display:flex}
+
+/* Domain block */
+.domain-block{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px}
+.domain-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line)}
+.dh-badge{display:inline-flex;align-items:center;padding:3px 11px;border-radius:4px;font-size:12.5px;font-weight:700}
+.dh-info{font-size:11.5px;color:var(--ink3);margin-left:8px}
+.dh-score-total{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}
+
+/* Sub-domain: horizontal 5-level layout */
+.sub-block{border-bottom:1px solid var(--line)}
+.sub-block:last-child{border-bottom:none}
+.sub-head{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surf2);border-bottom:1px solid var(--line)}
+.sub-name{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.sub-score-wrap{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3)}
+.score-inp{width:48px;text-align:center;border:1.5px solid var(--line);border-radius:4px;padding:4px 6px;font-size:13px;font-weight:700;font-family:'Noto Sans KR',sans-serif;outline:none;transition:all var(--ease)}
+.score-inp:focus{border-color:var(--pr);box-shadow:0 0 0 2px var(--pr-lt)}
+.score-inp:disabled{background:transparent;border-color:transparent;color:var(--ink2)}
+
+/* 5-level horizontal row */
+.lv-row{display:grid;grid-template-columns:repeat(5,1fr)}
+.lv-head-row{display:grid;grid-template-columns:repeat(5,1fr);background:#F0F0EE}
+.lv-hc{padding:7px 10px;text-align:center;font-size:11px;font-weight:700;color:#fff;border-right:1px solid rgba(255,255,255,.18)}
+.lv-hc:last-child{border-right:none}
+.lv-hc small{display:block;font-size:9.5px;font-weight:400;opacity:.7;margin-top:1px}
+.lv-cell{padding:10px 10px;border-right:1px solid var(--line);font-size:12px;color:var(--ink2);line-height:1.55;vertical-align:top}
+.lv-cell:last-child{border-right:none}
+.lv-edit{width:100%;border:1px solid transparent;border-radius:3px;padding:3px 4px;font-size:12px;font-family:'Noto Sans KR',sans-serif;color:var(--ink);background:transparent;resize:none;min-height:58px;line-height:1.55;outline:none;transition:all var(--ease)}
+.lv-edit:focus{border-color:var(--pr);background:var(--surf);box-shadow:0 0 0 2px var(--pr-lt)}
+
+/* level colors — soft pastel tints */
+.lv-hc.lv5{background:#3B6EA8}
+.lv-hc.lv4{background:#4A8F66}
+.lv-hc.lv3{background:#8A7A3A}
+.lv-hc.lv2{background:#9A6030}
+.lv-hc.lv1{background:#8A3A3A}
+.lv-cell.lv5{background:#F0F5FB}
+.lv-cell.lv4{background:#F0F7F3}
+.lv-cell.lv3{background:#F7F5EC}
+.lv-cell.lv2{background:#FAF3EE}
+.lv-cell.lv1{background:#FAF0F0}
+
+/* ── REPORT SCREEN ── */
+.section-divider{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.8px;text-transform:uppercase;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.section-divider::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* feature toggles */
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.feat-card{border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;transition:border-color var(--ease)}
+.feat-card:has(input:checked){border-color:var(--pr-mid);background:var(--pr-lt)}
+.feat-card-l{}
+.feat-card-name{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.feat-card-desc{font-size:11.5px;color:var(--ink3);line-height:1.45}
+
+/* toggle switch */
+.tgl{position:relative;width:40px;height:22px;flex-shrink:0}
+.tgl input{display:none}
+.tgl-t{position:absolute;inset:0;border-radius:11px;background:var(--line2);cursor:pointer;transition:background var(--ease)}
+.tgl input:checked + .tgl-t{background:var(--pr)}
+.tgl-th{position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform var(--ease);pointer-events:none}
+.tgl input:checked ~ .tgl-th{transform:translateX(18px)}
+
+/* report item toggles */
+.ri-list{display:flex;flex-direction:column}
+.ri-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.ri-row:last-child{border-bottom:none;padding-bottom:0}
+.ri-row:first-child{padding-top:0}
+.ri-l{display:flex;align-items:center;gap:9px}
+.ri-ico{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ri-name{font-size:13px;font-weight:600;color:var(--ink)}
+.ri-desc{font-size:11.5px;color:var(--ink3);margin-top:1px}
+
+/* ── SUMMARY ── */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.sum-card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh)}
+.sum-label{font-size:10px;font-weight:700;color:var(--ink4);letter-spacing:.7px;text-transform:uppercase;margin-bottom:10px}
+.sum-row{display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);gap:10px}
+.sum-row:last-child{border-bottom:none}
+.sum-key{font-size:12px;color:var(--ink3);flex-shrink:0}
+.sum-val{font-size:12px;font-weight:600;color:var(--ink);text-align:right}
+.sum-full{grid-column:1/-1}
+.sum-task-h{font-family:'Noto Serif KR',serif;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.sum-task-b{font-size:13px;color:var(--ink2);line-height:1.7}
+
+/* ── COMPLETE ── */
+.done-wrap{text-align:center;padding:52px 20px}
+.done-ring{width:68px;height:68px;background:var(--gr-lt);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 22px;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.done-title{font-family:'Noto Serif KR',serif;font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.3px;margin-bottom:10px}
+.done-sub{font-size:14px;color:var(--ink2);line-height:1.8;margin-bottom:30px}
+.done-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 18px;border-radius:var(--rsm);font-size:13px;font-weight:600;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:none;transition:all var(--ease);white-space:nowrap}
+.btn-primary{background:var(--pr);color:#fff;box-shadow:0 2px 6px rgba(26,58,92,.25)}
+.btn-primary:hover{background:#142d4a;box-shadow:0 4px 12px rgba(26,58,92,.35);transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--ink2);border:1.5px solid var(--line2)}
+.btn-outline:hover{background:var(--bg);border-color:var(--ink3);color:var(--ink)}
+.btn-ghost{background:transparent;color:var(--ink3);border:1.5px solid transparent}
+.btn-ghost:hover{background:var(--bg);color:var(--ink2)}
+.btn-success{background:var(--gr);color:#fff;box-shadow:0 2px 6px rgba(26,107,66,.22)}
+.btn-success:hover{background:#145433;transform:translateY(-1px)}
+.btn-sm{padding:6px 13px;font-size:12px}
+.btn-lg{padding:10px 24px;font-size:14px}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+
+/* ── FOOTER ── */
+.act-footer{position:fixed;bottom:0;left:var(--sb);right:0;height:62px;background:var(--surf);border-top:1px solid var(--line);padding:0 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 -3px 16px rgba(26,26,26,.06);z-index:20}
+.act-l{display:flex;align-items:center;gap:8px}
+.act-r{display:flex;align-items:center;gap:8px}
+.ts{font-size:11px;color:var(--ink4)}
+
+/* loading */
+.ld-ov{display:none;position:fixed;inset:0;background:rgba(245,244,241,.9);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:16px;backdrop-filter:blur(3px)}
+.ld-ov.show{display:flex}
+.ld-sp{width:36px;height:36px;border:3px solid var(--line2);border-top-color:var(--pr);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-title{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:600;color:var(--ink)}
+.ld-sub{font-size:12.5px;color:var(--ink3)}
+.ld-prog{width:220px;height:3px;background:var(--line2);border-radius:2px;overflow:hidden}
+.ld-bar{height:100%;background:var(--pr);border-radius:2px;width:0;transition:width .35s ease}
+</style>
+</head>
+<body>
+
+<div class="ld-ov" id="ldOv">
+  <div class="ld-sp"></div>
+  <div class="ld-title">AI 루브릭 생성 중...</div>
+  <div class="ld-sub" id="ldSub">과제 조건을 분석하고 있습니다</div>
+  <div class="ld-prog"><div class="ld-bar" id="ldBar"></div></div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="sb">
+  <div class="sb-logo">
+    <div class="logo-ko">써밋 수행평가 CMS</div>
+    <div class="logo-en">Summit Assessment CMS</div>
+  </div>
+  <div class="sb-scope">
+    <div class="sb-dot"></div>
+    <div><div class="sb-cn">중등 교과</div><div class="sb-cm">김지수 선생님 · 2026년 1학기</div></div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-nl">메뉴</div>
+    <div class="nl" onclick="setNav(this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="1.5" y="2.5" width="13" height="2.5" rx=".8"/><rect x="1.5" y="6.8" width="13" height="2.5" rx=".8"/><rect x="1.5" y="11" width="13" height="2.5" rx=".8"/></svg>
+      과제 목록 <span class="nl-badge">12</span>
+    </div>
+    <div class="nl active" onclick="setNav(this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="5.5" x2="8" y2="10.5"/><line x1="5.5" y1="8" x2="10.5" y2="8"/></svg>
+      과제 생성
+    </div>
+    <div class="sb-div"></div>
+    <div class="nl" onclick="setNav(this)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,12.5 5,8 8,10.5 11.5,5.5 14.5,3.5"/><line x1="1.5" y1="13.5" x2="14.5" y2="13.5"/></svg>
+      통계 관리
+    </div>
+  </div>
+  <div class="sb-user">
+    <div class="u-row">
+      <div class="u-av">김</div>
+      <div><div class="u-name">김지수</div><div class="u-role">국어 교사</div></div>
+      <div style="margin-left:auto;font-size:14px;color:rgba(255,255,255,.2)">···</div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center">
+      <div class="tbar-brand">써밋 중등 교과 수행평가 CMS</div>
+      <span class="tbar-sep">|</span>
+      <span class="tbar-crumb" id="topCrumb">기본 정보 입력</span>
+    </div>
+    <div class="save-chip"><div class="save-dot"></div>자동 저장됨</div>
+  </div>
+
+  <div class="ct" id="ca">
+
+    <!-- ══════════════════ S1: 기본 정보 ══════════════════ -->
+    <div class="screen active" id="s1">
+      <div class="step-bar">
+        <div class="sn active"><span class="sn-num">1</span>기본 정보</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">2</span>과제 내용</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">3</span>루브릭 생성</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">4</span>리포트 설정</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">5</span>최종 확인</div>
+      </div>
+      <div class="pg-label">Step 1</div>
+      <h1 class="pg-h1">과제의 기본 정보를 설정하세요</h1>
+      <p class="pg-sub">AI 루브릭 생성에 필요한 학교급, 과목, 출판사 정보, 글쓰기 장르를 입력합니다.</p>
+
+      <!-- 학교급·학년·과목·영역 -->
+      <div class="fc">
+        <div class="fc-head"><div class="fc-ico ic-p">🎓</div><div><div class="fc-title">학교급 및 과목 선정</div><div class="fc-desc">학교급, 학년, 과목, 영역을 선택하세요</div></div></div>
+        <div class="fc-body" style="display:flex;flex-direction:column;gap:14px">
+
+          <!-- 과제 선택: 호/단계/과정 + 번호 -->
+          <div class="g2">
+            <div class="field">
+              <div class="lbl">과제 선택 <span class="opt">선택</span></div>
+              <select class="sel" id="taskStep">
+                <option value="">호 / 단계 / 과정 선택</option>
+                <option value="호">호</option>
+                <option value="단계">단계</option>
+                <option value="과정">과정</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="lbl">번호 <span class="opt">선택</span></div>
+              <select class="sel" id="taskStepNo">
+                <option value="">번호 선택</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 구분선 -->
+          <div style="height:1px;background:var(--line);margin:0 -20px"></div>
+
+          <!-- 학교급(드롭다운) + 학년(다중선택) -->
+          <div class="g2">
+            <div class="field">
+              <div class="lbl">학교급 <span class="req">*</span></div>
+              <select class="sel" id="schoolLevel" onchange="onLevel()">
+                <option value="">학교급 선택</option>
+                <option value="초등" selected>초등</option>
+                <option value="중등">중등</option>
+                <option value="고등">고등</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="lbl">학년 <span class="req">*</span> <span class="opt">복수 선택 가능</span></div>
+              <!-- multi-select grade -->
+              <div class="grade-ms-wrap">
+                <div class="grade-ms-trigger" id="gmsTrigger" onclick="toggleGms()">
+                  <div class="gms-selected" id="gmsSelected"><span class="gms-placeholder">학년 선택</span></div>
+                  <span class="gms-caret">▼</span>
+                </div>
+                <div class="grade-ms-dd" id="gmsDD">
+                  <div class="gms-hint">여러 학년에 동시 배포할 수 있습니다</div>
+                  <div class="gms-opts" id="gmsOpts"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 과목 + 영역 -->
+          <div class="g2">
+            <div class="field">
+              <div class="lbl">과목 <span class="req">*</span></div>
+              <select class="sel" id="subject" onchange="onSubject()">
+                <option value="">과목 선택</option>
+                <option value="국어" selected>국어</option><option value="영어">영어</option>
+                <option value="사회">사회</option><option value="과학">과학</option>
+                <option value="도덕">도덕</option><option value="역사">역사</option><option value="수학">수학</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="lbl">영역 <span class="req">*</span></div>
+              <select class="sel" id="area"><option value="문학" selected>문학</option></select>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 출판사 정보 -->
+      <div class="fc">
+        <div class="fc-head">
+          <div class="fc-ico ic-a">📚</div>
+          <div><div class="fc-title">출판사 정보</div><div class="fc-desc">적용 교육과정과 출판사 정보를 입력하세요 (최대 10개까지 추가 가능)</div></div>
+        </div>
+        <div class="fc-body" style="display:flex;flex-direction:column;gap:16px">
+
+          <!-- 교육과정 -->
+          <div class="field">
+            <div class="lbl">교육과정 <span class="req">*</span></div>
+            <select class="sel" id="curriculum" style="max-width:280px">
+              <option value="">교육과정 선택</option>
+              <option value="2022 개정 교육과정" selected>2022 개정 교육과정</option>
+            </select>
+            <div class="hint">이 수행평가 과제가 해당하는 교육과정 교과서 기준입니다</div>
+          </div>
+
+          <!-- 구분선 -->
+          <div style="height:1px;background:var(--line);margin:0 -20px"></div>
+
+          <!-- 출판사 rows -->
+          <div>
+            <div class="pub-rows" id="pubRows"></div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+              <button class="btn-add" onclick="addPub()">＋ 출판사 추가</button>
+              <span style="font-size:11.5px;color:var(--ink3)" id="pubCnt">1 / 10</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 글쓰기 장르 -->
+      <div class="fc">
+        <div class="fc-head"><div class="fc-ico ic-s">✍️</div><div><div class="fc-title">글쓰기 장르</div><div class="fc-desc">수행평가 유형을 선택하세요</div></div></div>
+        <div class="fc-body" style="display:flex;flex-direction:column;gap:12px">
+          <div class="dd-wrap">
+            <div class="dd-trigger" id="genreTrig" onclick="ddToggle('genre')">
+              <span class="dd-txt" id="genreTxt">글쓰기 장르 선택</span>
+              <span class="dd-caret">▼</span>
+            </div>
+            <div class="dd-menu" id="genreMenu">
+              <div class="dd-opt sel" data-v="설명문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">설명문</span><span class="dd-opt-desc">대상이나 개념을 객관적 사실과 논리로 독자에게 이해시키는 글</span></div>
+              <div class="dd-opt" data-v="주장문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">주장문</span><span class="dd-opt-desc">특정 주제에 대한 의견을 타당한 근거와 논리로 설득하는 글</span></div>
+              <div class="dd-opt" data-v="감상문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">감상문</span><span class="dd-opt-desc">작품·예술·공연을 감상하고 느낀 점과 생각을 서술하는 글</span></div>
+              <div class="dd-opt" data-v="서평" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">서평</span><span class="dd-opt-desc">책의 내용·주제·가치를 분석하고 비판적으로 평가하는 글</span></div>
+              <div class="dd-opt" data-v="기사문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">기사문</span><span class="dd-opt-desc">사건이나 사실을 육하원칙에 따라 객관적으로 보도하는 글</span></div>
+              <div class="dd-opt" data-v="발표문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">발표문</span><span class="dd-opt-desc">청중 앞에서 구두로 전달하기 위해 구조화한 글</span></div>
+              <div class="dd-opt" data-v="토의·토론문" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">토의·토론문</span><span class="dd-opt-desc">논제에 대한 입장을 정하고 논거를 구성해 설득하는 글</span></div>
+              <div class="dd-opt" data-v="보고서" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">보고서</span><span class="dd-opt-desc">조사·탐구·실험의 과정과 결과를 체계적으로 정리한 글</span></div>
+              <div class="dd-opt" data-v="일기·편지" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">일기·편지</span><span class="dd-opt-desc">개인의 경험이나 감정을 수신자에게 전달하는 사적인 글</span></div>
+              <div class="dd-opt" data-v="시·산문시" onclick="ddPick('genre',this)"><span class="dd-radio"></span><span class="dd-opt-name">시·산문시</span><span class="dd-opt-desc">이미지와 운율로 감정·경험·사상을 압축 표현하는 문학 양식</span></div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="lbl">직접 입력 <span class="opt">위 목록에 없을 경우</span></div>
+            <input class="inp" id="genreCustom" placeholder="장르를 직접 입력하세요">
+          </div>
+        </div>
+      </div>
+    </div><!-- /s1 -->
+
+    <!-- ══════════════════ S2: 과제 내용 ══════════════════ -->
+    <div class="screen" id="s2">
+      <div class="step-bar">
+        <div class="sn done"><span class="sn-num"></span>기본 정보</div><span class="sa">›</span>
+        <div class="sn active"><span class="sn-num">2</span>과제 내용</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">3</span>루브릭 생성</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">4</span>리포트 설정</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">5</span>최종 확인</div>
+      </div>
+      <div class="pg-label">Step 2</div>
+      <h1 class="pg-h1">수행할 과제를 입력하세요</h1>
+      <p class="pg-sub">AI가 과제 내용을 분석해 루브릭을 자동 생성합니다.</p>
+
+      <div class="fc">
+        <div class="fc-head">
+          <div class="fc-ico ic-s">📋</div>
+          <div><div class="fc-title" id="s2Title">과제 제목</div><div class="fc-desc" id="s2Meta">—</div></div>
+        </div>
+        <div class="fc-body" style="display:flex;flex-direction:column;gap:15px">
+
+          <div class="field">
+            <div class="lbl">과제 제목 <span class="req">*</span></div>
+            <input class="inp" id="taskTitle" placeholder="예: 성장 소설을 읽고 서평 쓰기">
+            <div class="hint">학생 화면과 결과 리포트에 표시됩니다</div>
+          </div>
+
+          <div class="field">
+            <div class="lbl">과제 내용 <span class="req">*</span></div>
+            <textarea class="tarea" id="taskDesc" placeholder="예: 성장 소설을 읽고, 인물의 변화와 자신의 경험을 연결하여 서평을 쓰세요." oninput="cc('taskDesc','cc1',400)"></textarea>
+            <div class="char-ctr" id="cc1">0 / 400자</div>
+          </div>
+
+          <div class="field">
+            <div class="lbl">과제 조건 <span class="opt">선택</span></div>
+            <textarea class="tarea xl" id="taskCond" placeholder="예&#10;· 800자 이상 작성&#10;· 작품 속 인물 변화 구체적으로 분석&#10;· 자신의 경험과 연결하는 내용 포함" oninput="cc('taskCond','cc2',600)"></textarea>
+            <div class="char-ctr" id="cc2">0 / 600자</div>
+          </div>
+
+          <!-- 과제 키워드 -->
+          <div class="field">
+            <div class="lbl">과제 키워드 <span class="opt">최대 5개</span></div>
+            <div class="kw-row">
+              <div class="kw-box"><span class="kw-num">1</span><input class="kw-inp" placeholder="키워드"></div>
+              <div class="kw-box"><span class="kw-num">2</span><input class="kw-inp" placeholder="키워드"></div>
+              <div class="kw-box"><span class="kw-num">3</span><input class="kw-inp" placeholder="키워드"></div>
+              <div class="kw-box"><span class="kw-num">4</span><input class="kw-inp" placeholder="키워드"></div>
+              <div class="kw-box"><span class="kw-num">5</span><input class="kw-inp" placeholder="키워드"></div>
+            </div>
+            <div class="hint">루브릭 생성과 AI 채점에 활용됩니다</div>
+          </div>
+
+          <!-- 과제 분량 -->
+          <div class="field">
+            <div class="lbl">과제 분량 <span class="opt">선택</span></div>
+            <div class="range-row">
+              <input class="range-inp" id="volMin" type="number" min="0" placeholder="최소">
+              <span class="range-sep">~</span>
+              <input class="range-inp" id="volMax" type="number" min="0" placeholder="최대">
+              <select class="sel" id="volUnit" style="width:90px">
+                <option value="자">자</option>
+                <option value="단어">단어</option>
+                <option value="줄">줄</option>
+                <option value="문단">문단</option>
+                <option value="페이지">페이지</option>
+              </select>
+              <span class="range-unit">이내로 작성</span>
+            </div>
+          </div>
+
+          <!-- 마감 기한 -->
+          <div class="field">
+            <div class="lbl">마감 기한 <span class="opt">선택</span></div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input class="inp" type="date" id="deadline" style="width:180px">
+              <input class="inp" type="time" id="deadlineTime" style="width:130px" value="23:59">
+              <span style="font-size:12.5px;color:var(--ink3)">까지</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /s2 -->
+
+    <!-- ══════════════════ S3: 루브릭 ══════════════════ -->
+    <div class="screen" id="s3">
+      <div class="step-bar">
+        <div class="sn done"><span class="sn-num"></span>기본 정보</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>과제 내용</div><span class="sa">›</span>
+        <div class="sn active"><span class="sn-num">3</span>루브릭 생성</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">4</span>리포트 설정</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">5</span>최종 확인</div>
+      </div>
+      <div class="pg-label">Step 3</div>
+      <h1 class="pg-h1">자동 생성된 루브릭을 확인하세요</h1>
+      <div class="ai-banner">
+        <div style="font-size:16px;flex-shrink:0">✦</div>
+        <div>입력한 과제 조건과 장르를 분석해 <strong>4대 영역 · 8개 세부 기준 · 5수준</strong> 루브릭이 자동 생성되었습니다.<br>수정이 필요한 경우 <strong>수정하기</strong>를 눌러주세요.</div>
+      </div>
+      <div class="edit-notice" id="editNotice">
+        <span>⚠</span>
+        <span>4대 평가 영역명은 결과 리포트와 연결되어 있어 변경할 수 없습니다. 배점과 수준 문장만 수정 가능합니다.</span>
+      </div>
+      <div class="score-total-bar">
+        <span class="stb-l">배점 합계</span>
+        <div class="stb-r">
+          <span class="stb-total" id="totalScore">100점</span>
+          <span class="stb-warn" id="totalWarn">⚠ 합계가 100점이 아닙니다</span>
+        </div>
+      </div>
+      <div id="rubricContainer"></div>
+    </div><!-- /s3 -->
+
+    <!-- ══════════════════ S4: 리포트 설정 ══════════════════ -->
+    <div class="screen" id="s4">
+      <div class="step-bar">
+        <div class="sn done"><span class="sn-num"></span>기본 정보</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>과제 내용</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>루브릭 생성</div><span class="sa">›</span>
+        <div class="sn active"><span class="sn-num">4</span>리포트 설정</div><span class="sa">›</span>
+        <div class="sn"><span class="sn-num">5</span>최종 확인</div>
+      </div>
+      <div class="pg-label">Step 4</div>
+      <h1 class="pg-h1">결과 리포트를 설정하세요</h1>
+      <p class="pg-sub">채점 방식과 학생에게 제공할 결과표의 구성을 선택합니다.</p>
+
+      <!-- 기능 설정 -->
+      <div class="fc">
+        <div class="fc-head"><div class="fc-ico ic-p">⚙️</div><div><div class="fc-title">기능 설정</div><div class="fc-desc">채점 및 평가 방식을 선택하세요</div></div></div>
+        <div class="fc-body">
+          <div class="feat-grid">
+            <div class="feat-card">
+              <div class="feat-card-l"><div class="feat-card-name">🤖 AI 자동 채점</div><div class="feat-card-desc">제출하기 전 AI 자동 채점을 받고 수정할 수 있게 허용합니다</div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="feat-card">
+              <div class="feat-card-l"><div class="feat-card-name">💬 AI 챗 기능 허용</div><div class="feat-card-desc">과제를 작성할 때 AI 챗으로 도움을 받는 것을 허용합니다</div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="feat-card">
+              <div class="feat-card-l"><div class="feat-card-name">👥 동료 평가</div><div class="feat-card-desc">학생 간 상호 평가를 활성화합니다</div></div>
+              <label class="tgl"><input type="checkbox"><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="feat-card">
+              <div class="feat-card-l"><div class="feat-card-name">✏️ 교사 수정 허용</div><div class="feat-card-desc">AI 채점 결과를 교사가 직접 수정할 수 있습니다</div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+          </div>
+
+          <!-- 분량 미달 제출 허용 — full-width row -->
+          <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+            <div style="display:flex;align-items:flex-start;gap:10px">
+              <div style="width:30px;height:30px;border-radius:var(--rsm);background:#FEF2F8;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:1px">📏</div>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--ink)">분량 미달 시 제출 허용</div>
+                <div style="font-size:11.5px;color:var(--ink3);margin-top:2px;line-height:1.5">
+                  과제 분량 조건을 충족하지 못한 경우에도 제출을 허용합니다.<br>
+                  <span id="volCondPreview" style="color:var(--am);font-weight:500"></span>
+                </div>
+              </div>
+            </div>
+            <label class="tgl" style="flex-shrink:0;margin-top:2px"><input type="checkbox" id="tglVolAllow" checked onchange="updateVolPreview()"><div class="tgl-t"></div><div class="tgl-th"></div></label>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 결과 리포트 항목 구성 -->
+      <div class="fc">
+        <div class="fc-head"><div class="fc-ico ic-g">📊</div><div><div class="fc-title">결과 리포트 항목 구성</div><div class="fc-desc">학생 리포트에 포함할 항목을 선택하세요</div></div></div>
+        <div class="fc-body">
+          <div class="ri-list">
+            <div class="ri-row">
+              <div class="ri-l"><div class="ri-ico ic-p">📈</div><div><div class="ri-name">영역별 점수 표시</div><div class="ri-desc">4대 평가 영역의 점수를 개별 표시합니다</div></div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="ri-row">
+              <div class="ri-l"><div class="ri-ico ic-s">🕸️</div><div><div class="ri-name">그래프 차트</div><div class="ri-desc">8개 영역을 시각화한 레이더 차트를 포함합니다</div></div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="ri-row">
+              <div class="ri-l"><div class="ri-ico" style="background:#FEF3E0">📖</div><div><div class="ri-name">KReaD 분석</div><div class="ri-desc">한국어 읽기 수준 지수(KReaD)를 분석하여 제공합니다</div></div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="ri-row">
+              <div class="ri-l"><div class="ri-ico ic-a">📝</div><div><div class="ri-name">어법 규정 피드백</div><div class="ri-desc">맞춤법·문법 오류를 항목별로 상세 분석합니다</div></div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+            <div class="ri-row">
+              <div class="ri-l"><div class="ri-ico ic-g">🎯</div><div><div class="ri-name">맞춤 피드백</div><div class="ri-desc">학생 수준에 맞게 개인화된 성장 피드백을 제공합니다</div></div></div>
+              <label class="tgl"><input type="checkbox" checked><div class="tgl-t"></div><div class="tgl-th"></div></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 피드백 스타일 -->
+      <div class="fc">
+        <div class="fc-head"><div class="fc-ico ic-a">💬</div><div><div class="fc-title">피드백 스타일</div><div class="fc-desc">피드백 형태와 분량을 설정하세요</div></div></div>
+        <div class="fc-body" style="display:flex;flex-direction:column;gap:14px">
+
+          <div class="g2">
+            <div class="field">
+              <div class="lbl">피드백 형태</div>
+              <div class="dd-wrap">
+                <div class="dd-trigger" id="fbTrig" onclick="ddToggle('fb')">
+                  <span class="dd-txt" id="fbTxt">학생 친화형</span>
+                  <span class="dd-caret">▼</span>
+                </div>
+                <div class="dd-menu" id="fbMenu">
+                  <div class="dd-opt sel" data-v="학생 친화형" onclick="ddPick('fb',this)"><span class="dd-radio"></span><span class="dd-opt-name">학생 친화형</span><span class="dd-opt-desc">학생이 쉽게 이해할 수 있는 친근한 언어로 강점과 개선점을 제시합니다</span></div>
+                  <div class="dd-opt" data-v="교사 보고형" onclick="ddPick('fb',this)"><span class="dd-radio"></span><span class="dd-opt-name">교사 보고형</span><span class="dd-opt-desc">학부모 상담 또는 공문서에 적합한 공식적인 형식으로 작성됩니다</span></div>
+                  <div class="dd-opt" data-v="간단형" onclick="ddPick('fb',this)"><span class="dd-radio"></span><span class="dd-opt-name">간단형</span><span class="dd-opt-desc">총점과 한 줄 총평만 간결하게 제공합니다</span></div>
+                  <div class="dd-opt" data-v="상세형" onclick="ddPick('fb',this)"><span class="dd-radio"></span><span class="dd-opt-name">상세형</span><span class="dd-opt-desc">항목별 세부 피드백, 강점·약점 분석, 향후 학습 추천까지 포함합니다</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="lbl">피드백 분량 <span class="opt">글자 수 기준</span></div>
+              <select class="sel" id="fbVolume">
+                <option value="100">100자 이내 (짧게)</option>
+                <option value="200" selected>200자 이내 (기본)</option>
+                <option value="300">300자 이내 (보통)</option>
+                <option value="500">500자 이내 (상세)</option>
+              </select>
+              <div class="hint">영역당 AI 피드백 최대 분량입니다</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /s4 -->
+
+    <!-- ══════════════════ S5: 최종 확인 ══════════════════ -->
+    <div class="screen" id="s5">
+      <div class="step-bar">
+        <div class="sn done"><span class="sn-num"></span>기본 정보</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>과제 내용</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>루브릭 생성</div><span class="sa">›</span>
+        <div class="sn done"><span class="sn-num"></span>리포트 설정</div><span class="sa">›</span>
+        <div class="sn active"><span class="sn-num">5</span>최종 확인</div>
+      </div>
+      <div class="pg-label">Step 5</div>
+      <h1 class="pg-h1">설정 내용을 최종 확인하세요</h1>
+      <p class="pg-sub">아래 내용으로 수행평가가 생성됩니다.</p>
+      <div class="sum-grid">
+        <div class="sum-card">
+          <div class="sum-label">기본 정보</div>
+          <div class="sum-row"><span class="sum-key">학교급</span><span class="sum-val" id="sm-lv">—</span></div>
+          <div class="sum-row"><span class="sum-key">학년</span><span class="sum-val" id="sm-gr">—</span></div>
+          <div class="sum-row"><span class="sum-key">과목 / 영역</span><span class="sum-val" id="sm-sb">—</span></div>
+          <div class="sum-row"><span class="sum-key">글쓰기 장르</span><span class="sum-val" id="sm-gn">—</span></div>
+        </div>
+        <div class="sum-card">
+          <div class="sum-label">루브릭 배점</div>
+          <div id="sm-rubric"></div>
+        </div>
+        <div class="sum-card sum-full">
+          <div class="sum-label">과제 내용</div>
+          <div class="sum-task-h" id="sm-title">—</div>
+          <div class="sum-task-b" id="sm-desc">—</div>
+        </div>
+      </div>
+    </div><!-- /s5 -->
+
+    <!-- ══════════════════ S6: 완료 ══════════════════ -->
+    <div class="screen" id="s6">
+      <div class="done-wrap">
+        <div class="done-ring">✓</div>
+        <div class="done-title">과제가 생성되었습니다!</div>
+        <div class="done-sub">수행평가 문제 + 평가 루브릭 + 결과 리포트 설정이<br>하나의 세트로 저장되었습니다.</div>
+        <div class="done-btns">
+          <button class="btn btn-outline btn-lg">👁 미리보기</button>
+          <button class="btn btn-outline btn-lg">✏️ 수정하기</button>
+          <button class="btn btn-primary btn-lg">🚀 학생에게 배포</button>
+        </div>
+      </div>
+    </div><!-- /s6 -->
+
+  </div><!-- /ct -->
+
+  <!-- FOOTER -->
+  <div class="act-footer" id="footer">
+    <div class="act-l">
+      <button class="btn btn-ghost" id="btnDraft" onclick="saveDraft()">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12H3a1 1 0 01-1-1V3a1 1 0 011-1h6.5L13 5.5V11a1 1 0 01-1 1z"/><path d="M9 12V8H5v4M5 2v3h5"/></svg>
+        임시 저장
+      </button>
+      <span class="ts" id="ts">마지막 저장: 방금 전</span>
+    </div>
+    <div class="act-r" id="footerR"></div>
+  </div>
+</div>
+
+<script>
+/* ══════ RUBRIC DATA ══════ */
+const DOMAINS = [
+  {name:'과제 수행',color:'#3B6EA8',bg:'rgba(59,110,168,.08)',total:25,
+   subs:[{name:'과제 수행',levels:['문제를 정확하게 인식하고, 요구된 내용을 충실히 반영하여 주제를 명확히 이해하고 표현한다.','문제를 정확하게 인식하나, 요구된 내용을 일부만 반영하여 주제 이해가 전달된다.','문제를 부분적으로 인식하나, 요구된 내용을 미흡하게 반영하여 주제 이해가 불분명하다.','문제 인식이 부족하여 요구된 내용을 거의 반영하지 않아 주제 이해가 어렵다.','문제 인식이 전혀 없어 요구된 내용을 전혀 반영하지 않았으며 주제 표현이 불가하다.'],score:25}]},
+  {name:'내용 전개',color:'#4A8F66',bg:'rgba(74,143,102,.08)',total:35,
+   subs:[
+     {name:'내용의 깊이',levels:['주제와 관련된 내용을 깊이 있고 풍부하게 전개하여 독자의 이해를 충분히 돕는다.','주제 관련 내용을 적절히 전개하나 일부에서 구체성이 다소 부족하다.','내용 전개가 표면적이며 주제와의 연결이 일부 명확하지 않다.','내용이 빈약하여 주제 전달에 어려움이 있다.','내용 전개가 거의 없어 주제를 파악하기 어렵다.'],score:12},
+     {name:'근거 제시',levels:['주장을 뒷받침하는 구체적이고 타당한 근거를 체계적으로 제시한다.','근거를 제시하나 일부 주장과의 연결이 약하거나 충분하지 않다.','근거 제시가 있으나 타당성이 부족하거나 주장과의 연계가 불명확하다.','근거가 매우 부족하거나 주장과 무관한 내용이 포함된다.','근거 제시가 전혀 없다.'],score:12},
+     {name:'창의성',levels:['독창적인 시각과 표현으로 주제를 새롭고 흥미롭게 전달한다.','부분적으로 독창적인 표현이 나타나나 전반적으로 평이하다.','대부분 일반적인 표현을 사용하며 독창성이 제한적이다.','독창성이 거의 없어 상투적인 표현에 의존한다.','독창적 요소가 전혀 없다.'],score:11}]},
+  {name:'구성 및 조직',color:'#8A7A3A',bg:'rgba(138,122,58,.08)',total:25,
+   subs:[
+     {name:'글의 구조',levels:['서론·본론·결론이 완벽하게 구성되어 흐름이 자연스럽고 유기적으로 연결된다.','전체 구조가 갖추어져 있으나 일부 문단 연결이 어색한 부분이 있다.','기본 구조는 있으나 문단 배분이 불균형하거나 전환이 부자연스럽다.','구조가 불명확하거나 문단 구분이 제대로 이루어지지 않았다.','글의 구조가 거의 없어 내용 파악이 어렵다.'],score:13},
+     {name:'표현의 적절성',levels:['어휘와 문장이 풍부하고 정확하여 의미를 효과적으로 전달한다.','대체로 적절한 어휘를 사용하나 일부 표현에서 정확성이 부족하다.','어휘 선택이 제한적이거나 문장 표현이 다소 어색한 부분이 있다.','표현이 단조롭고 의미 전달이 불명확한 경우가 많다.','어휘 선택이 부적절하여 의미 전달이 어렵다.'],score:12}]},
+  {name:'언어 사용',color:'#7A4A8A',bg:'rgba(122,74,138,.08)',total:15,
+   subs:[
+     {name:'맞춤법·문법',levels:['맞춤법, 문법, 문장 부호 오류가 전혀 없다.','오류 1~2건으로 전반적으로 정확하다.','간헐적 오류가 있으나 내용 이해에 지장은 없다.','오류가 다수 있어 내용 이해에 다소 어려움을 준다.','오류가 빈번하여 글의 완성도를 심각하게 저해한다.'],score:8},
+     {name:'분량·형식',levels:['요구 분량과 형식 요건을 완벽히 충족한다.','분량·형식을 거의 충족하며 전반적으로 적절하다.','분량 또는 형식 요건 일부를 미충족한다.','분량이 현저히 부족하거나 형식 요건 다수를 미충족한다.','분량·형식 조건을 전혀 지키지 않았다.'],score:7}]}
+];
+
+const LV_LABELS=['5수준','4수준','3수준','2수준','1수준'];
+const LV_SUBS=['매우 우수','우수','보통','미흡','노력 필요'];
+const LV_KEYS=['lv5','lv4','lv3','lv2','lv1'];
+
+let editMode=false, curScreen=1, pubCount=0;
+const selectedGrades=new Set();
+
+/* ══ SCREEN CONFIG ══ */
+const SC={
+  1:{crumb:'기본 정보 입력',draft:true,btns:`<button class="btn btn-ghost btn-sm" onclick="saveDraft()">임시 저장</button><button class="btn btn-primary" onclick="go2()">저장 →</button>`},
+  2:{crumb:'과제 내용 입력',draft:true,btns:`<button class="btn btn-outline btn-sm" onclick="go(1)">← 이전</button><button class="btn btn-ghost btn-sm" onclick="saveDraft()">임시 저장</button><button class="btn btn-primary" onclick="go2b()">저장 →</button>`},
+  3:{crumb:'루브릭 생성 확인',draft:false,btns:`<button class="btn btn-outline btn-sm" onclick="go(2)">← 이전</button><button class="btn btn-outline" id="editBtn" onclick="toggleEdit()">✏️ 수정하기</button><button class="btn btn-primary" onclick="go(4)">확인 →</button>`},
+  4:{crumb:'리포트 설정',draft:false,btns:`<button class="btn btn-outline btn-sm" onclick="go(3)">← 이전</button><button class="btn btn-primary" onclick="go(5)">다음 →</button>`},
+  5:{crumb:'최종 확인',draft:false,btns:`<button class="btn btn-outline btn-sm" onclick="go(4)">← 이전</button><button class="btn btn-success btn-lg" onclick="create()">✓ 과제 생성</button>`},
+  6:{crumb:'생성 완료',draft:false,btns:`<button class="btn btn-primary" onclick="location.reload()">새 과제 만들기</button>`},
+};
+
+function showScreen(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+  document.getElementById('topCrumb').textContent=SC[n].crumb;
+  document.getElementById('footerR').innerHTML=SC[n].btns;
+  const hasDraft=SC[n].draft;
+  document.getElementById('btnDraft').style.display=hasDraft?'':'none';
+  document.getElementById('ts').style.display=hasDraft?'':'none';
+  document.getElementById('ca').scrollTop=0;
+  curScreen=n;
+  if(n===3)renderRubric();
+  if(n===4)updateVolPreview();
+  if(n===5)fillSummary();
+  if(n===6)document.getElementById('footer').style.display='none';
+  const eb=document.getElementById('editBtn');
+  if(eb)eb.textContent=editMode?'✔ 완료':'✏️ 수정하기';
+}
+
+function go(n){showScreen(n)}
+function go2(){
+  if(!document.getElementById('schoolLevel').value){alert('학교급을 선택해주세요.');return;}
+  if(selectedGrades.size===0){alert('학년을 선택해주세요.');return;}
+  updateS2Header();showScreen(2);
+}
+function go2b(){
+  const t=document.getElementById('taskTitle').value.trim();
+  const d=document.getElementById('taskDesc').value.trim();
+  if(!t){alert('과제 제목을 입력해주세요.');return;}
+  if(!d){alert('과제 내용을 입력해주세요.');return;}
+  doLoad(()=>showScreen(3));
+}
+
+/* ══ LOADING ══ */
+const LD=[['장르를 분석하고 있습니다…',18],['수행 조건을 분해하고 있습니다…',38],['루브릭 기준을 탐색하고 있습니다…',58],['권장 가중치를 연결하고 있습니다…',76],['수준 문장을 생성하고 있습니다…',90],['완료!',100]];
+function doLoad(cb){
+  const ov=document.getElementById('ldOv'),bar=document.getElementById('ldBar'),sub=document.getElementById('ldSub');
+  ov.classList.add('show');let i=0;
+  function step(){if(i>=LD.length){ov.classList.remove('show');cb();return;}
+    sub.textContent=LD[i][0];bar.style.width=LD[i][1]+'%';i++;setTimeout(step,i===LD.length?350:320);}
+  step();
+}
+
+/* ══ RUBRIC ══ */
+function renderRubric(){
+  const c=document.getElementById('rubricContainer');
+  c.innerHTML=DOMAINS.map((d,di)=>`
+    <div class="domain-block">
+      <div class="domain-head" style="background:${d.bg}">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="dh-badge" style="background:${d.color}22;color:${d.color}">${d.name}</span>
+          <span class="dh-info">${d.subs.length}개 세부 항목</span>
+        </div>
+        <div class="dh-score-total">
+          영역 합계 <strong style="color:${d.color};font-size:14px">${d.subs.reduce((a,s)=>a+s.score,0)}점</strong>
+        </div>
+      </div>
+      ${d.subs.map((sub,si)=>`
+        <div class="sub-block">
+          <div class="sub-head">
+            <span class="sub-name">${sub.name}</span>
+            <div class="sub-score-wrap">배점:
+              ${editMode
+                ?`<input class="score-inp" type="number" min="0" max="100" value="${sub.score}" data-d="${di}" data-s="${si}" oninput="onScore(this)">`
+                :`<strong style="color:${d.color}">${sub.score}점</strong>`}
+            </div>
+          </div>
+          <div class="lv-head-row">
+            ${LV_LABELS.map((lv,li)=>`<div class="lv-hc ${LV_KEYS[li]}">${lv}<small>${LV_SUBS[li]}</small></div>`).join('')}
+          </div>
+          <div class="lv-row">
+            ${sub.levels.map((lv,li)=>`
+              <div class="lv-cell ${LV_KEYS[li]}">
+                ${editMode
+                  ?`<textarea class="lv-edit" data-d="${di}" data-s="${si}" data-l="${li}" oninput="onLvT(this)">${lv}</textarea>`
+                  :lv}
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+  updateTotal();
+}
+
+function onScore(el){DOMAINS[+el.dataset.d].subs[+el.dataset.s].score=+el.value||0;updateTotal();}
+function onLvT(el){DOMAINS[+el.dataset.d].subs[+el.dataset.s].levels[+el.dataset.l]=el.value;}
+function updateTotal(){
+  const t=DOMAINS.flatMap(d=>d.subs).reduce((a,s)=>a+s.score,0);
+  document.getElementById('totalScore').textContent=t+'점';
+  document.getElementById('totalScore').style.color=t===100?'var(--pr)':'var(--ac)';
+  document.getElementById('totalWarn').style.display=t!==100?'':'none';
+}
+function toggleEdit(){
+  editMode=!editMode;
+  document.getElementById('editNotice').classList.toggle('show',editMode);
+  const btn=document.getElementById('editBtn');
+  if(btn)btn.textContent=editMode?'✔ 완료':'✏️ 수정하기';
+  renderRubric();
+}
+
+/* ══ SUMMARY ══ */
+function fillSummary(){
+  const lv=document.getElementById('schoolLevel').value||'—';
+  const gr=[...selectedGrades].sort().join(', ')||'—';
+  const sb=document.getElementById('subject').value||'';
+  const ar=document.getElementById('area').value||'';
+  const gn=document.getElementById('genreTxt').textContent||'—';
+  document.getElementById('sm-lv').textContent=lv;
+  document.getElementById('sm-gr').textContent=gr;
+  document.getElementById('sm-sb').textContent=sb+(ar?' / '+ar:'');
+  document.getElementById('sm-gn').textContent=gn;
+  document.getElementById('sm-title').textContent=document.getElementById('taskTitle').value||'—';
+  document.getElementById('sm-desc').textContent=document.getElementById('taskDesc').value||'—';
+  document.getElementById('sm-rubric').innerHTML=
+    DOMAINS.map(d=>`<div class="sum-row"><span class="sum-key">${d.name}</span><span class="sum-val">${d.subs.reduce((a,s)=>a+s.score,0)}점</span></div>`).join('');
+}
+function updateS2Header(){
+  const lv=document.getElementById('schoolLevel').value||'';
+  const gr=[...selectedGrades].sort().join(', ');
+  const sb=document.getElementById('subject').value||'';
+  const ar=document.getElementById('area').value||'';
+  const gn=document.getElementById('genreTxt').textContent||'';
+  document.getElementById('s2Meta').textContent=[lv,gr,sb,ar,gn].filter(Boolean).join(' · ');
+}
+
+/* ══ MULTI-GRADE SELECT ══ */
+const gradeMaps={
+  '초등':['1학년','2학년','3학년','4학년','5학년','6학년'],
+  '중등':['1학년','2학년','3학년'],
+  '고등':['1학년','2학년','3학년'],
+};
+function onLevel(){
+  const lv=document.getElementById('schoolLevel').value;
+  selectedGrades.clear();
+  renderGmsOpts(lv);
+  renderGmsChips();
+}
+function renderGmsOpts(lv){
+  const grades=gradeMaps[lv]||gradeMaps['중등'];
+  document.getElementById('gmsOpts').innerHTML=grades.map(g=>`
+    <label class="gms-opt">
+      <input type="checkbox" value="${g}" onchange="gmsChange(this)">
+      <span class="gms-box"></span>
+      <span class="gms-opt-label">${g}</span>
+    </label>`).join('');
+}
+function gmsChange(cb){
+  if(cb.checked)selectedGrades.add(cb.value);
+  else selectedGrades.delete(cb.value);
+  renderGmsChips();
+}
+function renderGmsChips(){
+  const sel=document.getElementById('gmsSelected');
+  if(selectedGrades.size===0){
+    sel.innerHTML='<span class="gms-placeholder">학년 선택</span>';
+  }else{
+    sel.innerHTML=[...selectedGrades].sort().map(g=>
+      `<span class="gms-chip">${g}<span class="gms-chip-x" onclick="removeGrade(event,'${g}')">×</span></span>`
+    ).join('');
+  }
+}
+function removeGrade(e,g){e.stopPropagation();selectedGrades.delete(g);renderGmsChips();
+  document.querySelectorAll('#gmsOpts input').forEach(cb=>{if(cb.value===g)cb.checked=false;});}
+function toggleGms(){
+  const t=document.getElementById('gmsTrigger'),dd=document.getElementById('gmsDD');
+  t.classList.toggle('open');dd.classList.toggle('open');
+}
+
+/* ══ PUBLISHER ROWS ══ */
+const PUBS=['천재교육','비상교육','미래엔','동아출판','지학사','금성출판사','교학사'];
+function addPub(){
+  if(pubCount>=10)return;
+  const row=document.createElement('div');
+  row.className='pub-row';
+  row.innerHTML=`<select class="sel">${PUBS.map(p=>`<option>${p}</option>`).join('')}</select>
+    <input class="inp" placeholder="단원명">
+    <input class="inp" placeholder="단원 내용">
+    <button class="pub-del" onclick="delPub(this)">×</button>`;
+  document.getElementById('pubRows').appendChild(row);
+  pubCount++;
+  document.getElementById('pubCnt').textContent=pubCount+' / 10';
+  if(pubCount>=10)document.querySelector('.btn-add').style.opacity='.4';
+}
+function delPub(btn){
+  btn.closest('.pub-row').remove();
+  pubCount=Math.max(0,pubCount-1);
+  document.getElementById('pubCnt').textContent=pubCount+' / 10';
+  document.querySelector('.btn-add').style.opacity='1';
+}
+
+/* ══ GENERIC DROPDOWN ══ */
+function ddToggle(id){
+  const trig=document.getElementById(id+'Trig'),menu=document.getElementById(id+'Menu');
+  const isOpen=trig.classList.contains('open');
+  closeAllDDs();
+  if(!isOpen){trig.classList.add('open');menu.classList.add('open');}
+}
+function ddPick(id,opt){
+  document.querySelectorAll('#'+id+'Menu .dd-opt').forEach(o=>o.classList.remove('sel'));
+  opt.classList.add('sel');
+  document.getElementById(id+'Txt').textContent=opt.dataset.v;
+  document.getElementById(id+'Txt').classList.remove('empty');
+  closeAllDDs();
+}
+function closeAllDDs(){
+  document.querySelectorAll('.dd-trigger').forEach(t=>t.classList.remove('open'));
+  document.querySelectorAll('.dd-menu').forEach(m=>m.classList.remove('open'));
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.dd-wrap')&&!e.target.closest('.grade-ms-wrap')){
+    closeAllDDs();
+    document.getElementById('gmsTrigger').classList.remove('open');
+    document.getElementById('gmsDD').classList.remove('open');
+  }
+});
+
+/* ══ SUBJECT → AREA ══ */
+const areaMap={
+  국어:['문학','읽기','쓰기','듣기·말하기','문법','매체'],
+  영어:['읽기','듣기','말하기','쓰기','문법','어휘'],
+  사회:['지리','역사','일반사회','경제'],
+  과학:['물리','화학','생명과학','지구과학'],
+  도덕:['개인윤리','사회윤리','생태윤리'],
+  역사:['한국사','세계사'],
+  수학:['수와연산','문자와식','함수','확률과통계','기하'],
+};
+// 호/단계/과정 선택 시 번호 1~99 채우기
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('taskStep').addEventListener('change', function(){
+    const sel = document.getElementById('taskStepNo');
+    const unit = this.value;
+    if(!unit){ sel.innerHTML='<option value="">번호 선택</option>'; return; }
+    sel.innerHTML = '<option value="">번호 선택</option>' +
+      Array.from({length:99},(_,i)=>`<option value="${i+1}">${i+1}${unit}</option>`).join('');
+  });
+});
+
+function onSubject(){
+  const sub=document.getElementById('subject').value;
+  const areas=areaMap[sub]||[];
+  document.getElementById('area').innerHTML=areas.map((a,i)=>`<option value="${a}"${i===0?' selected':''}>${a}</option>`).join('');
+}
+
+/* ══ HELPERS ══ */
+function cc(tid,cid,max){
+  const len=document.getElementById(tid).value.length;
+  const el=document.getElementById(cid);
+  el.textContent=len+' / '+max+'자';
+  el.className='char-ctr'+(len>max?' over':len>max*.85?' warn':'');
+}
+function updateVolPreview(){
+  const min=document.getElementById('volMin').value;
+  const max=document.getElementById('volMax').value;
+  const unit=document.getElementById('volUnit').value;
+  const allowed=document.getElementById('tglVolAllow').checked;
+  const el=document.getElementById('volCondPreview');
+  if(!el)return;
+  if(min||max){
+    const range=(min&&max)?`${min}~${max}${unit}`:(min?`${min}${unit} 이상`:`${max}${unit} 이하`);
+    el.textContent=allowed
+      ?`현재 설정: 분량 조건 (${range}) 미달 시에도 제출 가능`
+      :`현재 설정: 분량 조건 (${range}) 미달 시 제출 불가`;
+    el.style.color=allowed?'var(--gr)':'var(--ac)';
+  }else{
+    el.textContent='Step 2에서 과제 분량을 설정하면 여기에 표시됩니다';
+    el.style.color='var(--ink4)';
+  }
+}
+
+function setNav(el){document.querySelectorAll('.nl').forEach(n=>n.classList.remove('active'));el.classList.add('active');}
+function saveDraft(){
+  const btn=document.getElementById('btnDraft');const orig=btn.innerHTML;
+  btn.innerHTML='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 7l3.5 3.5L12 3"/></svg> 저장됨';
+  btn.style.color='var(--gr)';
+  setTimeout(()=>{btn.innerHTML=orig;btn.style.color='';},2000);
+}
+function create(){doLoad(()=>showScreen(6));}
+
+/* ══ INIT ══ */
+onSubject();
+renderGmsOpts('초등'); // default 초등
+addPub();
+showScreen(1);
+</script>
+</body>
+</html>
